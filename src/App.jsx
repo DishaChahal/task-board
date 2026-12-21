@@ -1,13 +1,22 @@
 import { useState, useEffect } from 'react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { sampleBoard } from './data'
+import CardModal, { LABELS } from './CardModal'
 import './App.css'
+
+// Today's date as YYYY-MM-DD, to check for overdue cards
+const today = new Date().toLocaleDateString('en-CA')
+
+function formatDate(date) {
+  return new Date(date + 'T00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
+}
 
 function App() {
   const [board, setBoard] = useState(() => {
     const saved = localStorage.getItem('board')
     return saved ? JSON.parse(saved) : sampleBoard
   })
+  const [openCard, setOpenCard] = useState(null) // { listId, cardId } of the open card
 
   useEffect(() => {
     localStorage.setItem('board', JSON.stringify(board))
@@ -21,6 +30,17 @@ function App() {
       lists: board.lists.map((list) =>
         list.id === listId
           ? { ...list, cards: [...list.cards, { id: Date.now().toString(), title }] }
+          : list
+      ),
+    })
+  }
+
+  function updateCard(listId, updated) {
+    setBoard({
+      ...board,
+      lists: board.lists.map((list) =>
+        list.id === listId
+          ? { ...list, cards: list.cards.map((c) => (c.id === updated.id ? updated : c)) }
           : list
       ),
     })
@@ -46,20 +66,23 @@ function App() {
     })
   }
 
-  // Runs when a card is dropped
   function onDragEnd(result) {
     const { source, destination } = result
-    if (!destination) return // dropped outside a list
+    if (!destination) return
 
     const lists = board.lists.map((l) => ({ ...l, cards: [...l.cards] }))
     const fromList = lists.find((l) => l.id === source.droppableId)
     const toList = lists.find((l) => l.id === destination.droppableId)
 
-    const [moved] = fromList.cards.splice(source.index, 1) // take card out
-    toList.cards.splice(destination.index, 0, moved) // put it in new spot
+    const [moved] = fromList.cards.splice(source.index, 1)
+    toList.cards.splice(destination.index, 0, moved)
 
     setBoard({ ...board, lists })
   }
+
+  // Find the card that is open in the pop-up, if any
+  const openList = openCard && board.lists.find((l) => l.id === openCard.listId)
+  const selected = openList && openList.cards.find((c) => c.id === openCard.cardId)
 
   return (
     <div className="app">
@@ -83,21 +106,56 @@ function App() {
                     {...provided.droppableProps}
                     className={'cards' + (snapshot.isDraggingOver ? ' over' : '')}
                   >
-                    {list.cards.map((card, index) => (
-                      <Draggable key={card.id} draggableId={card.id} index={index}>
-                        {(provided) => (
-                          <div
-                            className="card"
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                          >
-                            {card.title}
-                            <button className="delete" onClick={() => deleteCard(list.id, card.id)}>×</button>
-                          </div>
-                        )}
-                      </Draggable>
-                    ))}
+                    {list.cards.map((card, index) => {
+                      const checklist = card.checklist || []
+                      const done = checklist.filter((i) => i.done).length
+                      return (
+                        <Draggable key={card.id} draggableId={card.id} index={index}>
+                          {(provided) => (
+                            <div
+                              className="card"
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              {...provided.dragHandleProps}
+                              onClick={() => setOpenCard({ listId: list.id, cardId: card.id })}
+                            >
+                              {card.labels?.length > 0 && (
+                                <div className="labels">
+                                  {card.labels.map((l) => (
+                                    <span key={l} className="label" style={{ background: LABELS[l] }} />
+                                  ))}
+                                </div>
+                              )}
+                              <div className="card-row">
+                                <span>{card.title}</span>
+                                <button
+                                  className="delete"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    deleteCard(list.id, card.id)
+                                  }}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                              <div className="meta">
+                                {card.due && (
+                                  <span className={'chip' + (card.due < today ? ' overdue' : '')}>
+                                    {formatDate(card.due)}
+                                  </span>
+                                )}
+                                {checklist.length > 0 && (
+                                  <span className="chip">{done}/{checklist.length}</span>
+                                )}
+                                {card.comments?.length > 0 && (
+                                  <span className="chip">{card.comments.length} comments</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </Draggable>
+                      )
+                    })}
                     {provided.placeholder}
                   </div>
                 )}
@@ -110,6 +168,22 @@ function App() {
           <button className="add-list" onClick={addList}>+ Add list</button>
         </main>
       </DragDropContext>
+
+      {selected && (
+        <CardModal
+          card={selected}
+          listTitle={openList.title}
+          onClose={() => setOpenCard(null)}
+          onSave={(updated) => {
+            updateCard(openList.id, updated)
+            setOpenCard(null)
+          }}
+          onDelete={() => {
+            deleteCard(openList.id, selected.id)
+            setOpenCard(null)
+          }}
+        />
+      )}
     </div>
   )
 }
