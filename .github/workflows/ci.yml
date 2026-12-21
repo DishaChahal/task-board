@@ -1,0 +1,36 @@
+name: CI
+
+# Runs on every push to master and on every pull request
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install front end packages
+        run: npm ci
+
+      - name: Build front end
+        run: npm run build
+
+      - name: Install back end packages
+        working-directory: server
+        run: npm ci
+
+      - name: Check back end code
+        working-directory: server
+        run: node --check index.js
+
+      - name: Build all Docker images
+        run: docker compose build
