@@ -13,3 +13,5 @@ body { margin:0; background:var(--bg); color:var(--ink); font-family:'Nunito San
 
 .add-card { border:0; background:none; color:var(--muted); padding:6px 4px; cursor:pointer; font-size:14px; }
 .add-list { width:260px; flex:none; border:2px dashed #c9b8a6; border-radius:14px; padding:14px; background:none; color:var(--muted); font-weight:600; cursor:pointer; }
+.cards { min-height:40px; border-radius:10px; transition:background .15s; }
+.cards.over { background:rgba(185,113,79,.12); }
