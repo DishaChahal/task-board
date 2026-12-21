@@ -2,6 +2,8 @@
 
 A responsive task board built in one day for the Hypergen technical task. You can create boards, lists and cards, drag cards between lists, and add details to each card. It works on desktop and phone, and runs locally with Docker.
 
+**Live demo:** https://dishachahal.github.io/task-board/ (front end only, saves to your browser. The full version with login and the database runs in Docker.)
+
 ![Board on desktop](docs/design/design-images/desktop-board.png)
 
 ## Features
@@ -10,8 +12,12 @@ A responsive task board built in one day for the Hypergen technical task. You ca
 - Add lists, and add, edit, delete and reorder cards
 - Drag and drop cards within and between lists
 - Card details: description, due date (red when overdue), labels, checklist with progress, and comments
+- Assign team members to cards, shown as initials on each card
+- Activity history on each card: created, moved between lists, details updated
+- Search cards by title, description or assignee name; rename and delete lists
+- Login and accounts: each user has their own board. Passwords are hashed with scrypt, and sessions use random tokens
 - Responsive layout. On a phone, one list shows at a time with tabs, and a Move menu replaces dragging between lists
-- Data saved in PostgreSQL through the API, with a browser copy as a backup
+- Data saved in PostgreSQL through the API when logged in, or in the browser when there is no back end (the live demo)
 - Sample data, so the app can be tested straight away
 
 ## Run it locally with Docker
@@ -52,7 +58,7 @@ DATABASE_URL=postgres://user:password@localhost:5432/taskboard npm start
 
 ```
 Browser ──> web (nginx, port 8080) ──/api──> api (Express, port 3001) ──> db (PostgreSQL)
-            serves the React app            GET / PUT /api/board          stores the board
+            serves the React app            auth + board endpoints        users, sessions, boards
 ```
 
 | Part | Technology | Why |
@@ -63,26 +69,31 @@ Browser ──> web (nginx, port 8080) ──/api──> api (Express, port 3001
 | Database | PostgreSQL | Reliable and widely used. The board is stored as JSON for now |
 | Containers | Docker Compose | One command starts all three parts |
 | CI | GitHub Actions | Builds the app and Docker images on every push |
+| CD | GitHub Actions + GitHub Pages | Deploys the front end on every push to master |
 
 ### API
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/api/health` | Check the API is running |
-| GET | `/api/board` | Get the saved board |
-| PUT | `/api/board` | Save the board (validated: needs a title and lists) |
+| POST | `/api/auth/register` | Create an account (name, email, password of 8+ characters) |
+| POST | `/api/auth/login` | Log in and get a session token |
+| GET | `/api/auth/me` | Get the logged-in user |
+| POST | `/api/auth/logout` | End the session |
+| GET | `/api/board` | Get your saved board (login needed) |
+| PUT | `/api/board` | Save your board (login needed; validated: needs a title and lists) |
 
 Configuration and secrets come from environment variables (`.env`, see `.env.example`).
 
 ## Project structure
 
 ```
-src/            React front end (App.jsx, CardModal.jsx, NewBoardModal.jsx)
+src/            React front end (App.jsx, CardModal.jsx, NewBoardModal.jsx, LoginPage.jsx)
 server/         Express API
 docs/           Research notes and design images
 Dockerfile      Front end image (build with Node, serve with nginx)
 docker-compose.yml
-.github/workflows/ci.yml
+.github/workflows/   ci.yml (build checks), pages.yml (deploy)
 ```
 
 ## Design and research
@@ -98,15 +109,17 @@ This was built in one day, so I prioritised the core of Level 1.
 | --- | --- |
 | Level 1: full-stack app running locally in Docker | Done |
 | CI: automatic build on every push | Done |
-| CD: automatic deployment to the cloud | Next step |
-| Level 3: secure tunnel and login | Next step |
+| Level 2: CD, front end deployed to GitHub Pages on every push | Done |
+| Level 2: back end and database in the cloud | Next step |
+| Login and accounts | Done |
+| Level 3: secure tunnel | Next step |
 
 **Next steps**
 
 1. Store boards, lists and cards in separate database tables, with an endpoint for each
-2. Add login and accounts, then assign cards to team members
-3. Activity history, search and filter, archive boards and reorder lists
-4. Deploy to a cloud host (for example Render or a small cloud server) with a GitHub Actions deploy step
+2. Shared boards, so team members log in and work on the same board
+3. Deploy the API and database to a cloud host (for example Render), so the live demo has login too
+4. Session expiry and rate limiting on login
 5. Put the app behind a Cloudflare Tunnel with Cloudflare Access, so only signed-in users can reach it
 
 ## How I used AI
