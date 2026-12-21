@@ -17,6 +17,7 @@ function App() {
     return saved ? JSON.parse(saved) : sampleBoard
   })
   const [openCard, setOpenCard] = useState(null) // { listId, cardId } of the open card
+  const [activeTab, setActiveTab] = useState(0) // which list shows on a phone
 
   useEffect(() => {
     localStorage.setItem('board', JSON.stringify(board))
@@ -57,6 +58,20 @@ function App() {
     })
   }
 
+  // Phone: move a card to the end of another list
+  function moveCard(fromListId, cardId, toListId) {
+    if (fromListId === toListId) return
+    const card = board.lists.find((l) => l.id === fromListId).cards.find((c) => c.id === cardId)
+    setBoard({
+      ...board,
+      lists: board.lists.map((list) => {
+        if (list.id === fromListId) return { ...list, cards: list.cards.filter((c) => c.id !== cardId) }
+        if (list.id === toListId) return { ...list, cards: [...list.cards, card] }
+        return list
+      }),
+    })
+  }
+
   function addList() {
     const title = window.prompt('List name')
     if (!title) return
@@ -91,10 +106,23 @@ function App() {
         <span className="board-title">{board.title}</span>
       </header>
 
+      {/* Phone only: one tab per list */}
+      <nav className="tabs">
+        {board.lists.map((list, i) => (
+          <button
+            key={list.id}
+            className={'tab' + (i === activeTab ? ' active' : '')}
+            onClick={() => setActiveTab(i)}
+          >
+            {list.title} {list.cards.length}
+          </button>
+        ))}
+      </nav>
+
       <DragDropContext onDragEnd={onDragEnd}>
         <main className="board">
-          {board.lists.map((list) => (
-            <section className="list" key={list.id}>
+          {board.lists.map((list, listIndex) => (
+            <section className={'list' + (listIndex === activeTab ? ' active' : '')} key={list.id}>
               <h2 className="list-title">
                 {list.title} <span className="count">{list.cards.length}</span>
               </h2>
@@ -128,6 +156,20 @@ function App() {
                               )}
                               <div className="card-row">
                                 <span>{card.title}</span>
+                                {/* Phone only: move menu, since you can't drag to a hidden list */}
+                                <select
+                                  className="move"
+                                  value=""
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => moveCard(list.id, card.id, e.target.value)}
+                                >
+                                  <option value="" disabled>Move</option>
+                                  {board.lists
+                                    .filter((l) => l.id !== list.id)
+                                    .map((l) => (
+                                      <option key={l.id} value={l.id}>{l.title}</option>
+                                    ))}
+                                </select>
                                 <button
                                   className="delete"
                                   onClick={(e) => {

@@ -50,3 +50,25 @@ button, input, textarea { font:inherit; color:inherit; }
 .comment p { margin:2px 0 0; }
 .modal-foot { display:flex; justify-content:space-between; margin-top:20px; }
 .danger { border:0; background:none; color:#9a4a2e; font-weight:600; cursor:pointer; }
+
+/* Phone tabs and move menu: hidden on desktop */
+.tabs, .move { display:none; }
+
+/* Phone layout: one list at a time */
+@media (max-width: 700px) {
+  .topbar { flex-direction:column; align-items:flex-start; gap:2px; }
+  .tabs { display:flex; gap:6px; padding:10px 12px; overflow-x:auto; background:#fffdfa; border-bottom:1px solid var(--line); }
+  .tab { flex:none; border:0; border-radius:16px; padding:8px 14px; background:var(--list); font-size:14px; cursor:pointer; }
+  .tab.active { background:var(--accent); color:#fff; font-weight:600; }
+  .board { flex-direction:column; padding:12px; }
+  .list { display:none; width:100%; box-sizing:border-box; background:none; padding:0; }
+  .list.active { display:block; }
+  .list-title { display:none; }
+  .cards { min-height:120px; border:2px dashed transparent; }
+  .cards.over { border-color:var(--accent); }
+  .card { padding:12px 14px; }
+  .card-row span { flex:1; }
+  .move { display:block; flex:none; width:72px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--accent); font-size:12px; font-weight:600; padding:4px; }
+  .add-card { width:100%; background:var(--accent); color:#fff; border-radius:10px; padding:12px; font-weight:600; }
+  .add-list { width:100%; }
+}
