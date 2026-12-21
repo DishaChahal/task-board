@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { defaultMembers } from './data'
 
 const SPRINT_LISTS = ['Backlog', 'To do', 'In progress', 'Review', 'Done']
 
@@ -13,7 +14,7 @@ function NewBoardModal({ onCreate, onClose }) {
       type === 'sprint'
         ? SPRINT_LISTS.map((name, i) => ({ id: 'l' + Date.now() + i, title: name, cards: [] }))
         : []
-    onCreate({ title, endDate: type === 'sprint' ? endDate : '', lists })
+    onCreate({ title, endDate: type === 'sprint' ? endDate : '', members: defaultMembers, lists })
   }
 
   return (

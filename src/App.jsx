@@ -1,12 +1,22 @@
 import { useState, useEffect } from 'react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
-import { sampleBoard } from './data'
+import { sampleBoard, defaultMembers } from './data'
 import CardModal, { LABELS } from './CardModal'
 import NewBoardModal from './NewBoardModal'
 import './App.css'
 
 // Today's date as YYYY-MM-DD, to check for overdue cards
 const today = new Date().toLocaleDateString('en-CA')
+
+// Add an entry to a card's activity history (newest first)
+function withActivity(card, text) {
+  const entry = { id: Date.now().toString() + Math.random(), text, date: new Date().toLocaleString('en-AU') }
+  return { ...card, activity: [entry, ...(card.activity || [])] }
+}
+
+function initials(name) {
+  return name.slice(0, 2).toUpperCase()
+}
 
 function formatDate(date) {
   return new Date(date + 'T00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
@@ -54,7 +64,7 @@ function App() {
       ...board,
       lists: board.lists.map((list) =>
         list.id === listId
-          ? { ...list, cards: [...list.cards, { id: Date.now().toString(), title }] }
+          ? { ...list, cards: [...list.cards, withActivity({ id: Date.now().toString(), title }, `Created in ${list.title}`)] }
           : list
       ),
     })
@@ -85,7 +95,12 @@ function App() {
   // Phone: move a card to the end of another list
   function moveCard(fromListId, cardId, toListId) {
     if (fromListId === toListId) return
-    const card = board.lists.find((l) => l.id === fromListId).cards.find((c) => c.id === cardId)
+    const fromList = board.lists.find((l) => l.id === fromListId)
+    const toList = board.lists.find((l) => l.id === toListId)
+    const card = withActivity(
+      fromList.cards.find((c) => c.id === cardId),
+      `Moved from ${fromList.title} to ${toList.title}`
+    )
     setBoard({
       ...board,
       lists: board.lists.map((list) => {
@@ -114,7 +129,12 @@ function App() {
   function matches(card) {
     const q = search.trim().toLowerCase()
     if (!q) return true
-    return card.title.toLowerCase().includes(q) || (card.labels || []).some((l) => l.includes(q))
+    const names = (card.assignees || []).map((id) => members.find((m) => m.id === id)?.name.toLowerCase() || '')
+    return (
+      card.title.toLowerCase().includes(q) ||
+      (card.labels || []).some((l) => l.includes(q)) ||
+      names.some((n) => n.includes(q))
+    )
   }
 
   function addList() {
@@ -134,11 +154,14 @@ function App() {
     const fromList = lists.find((l) => l.id === source.droppableId)
     const toList = lists.find((l) => l.id === destination.droppableId)
 
-    const [moved] = fromList.cards.splice(source.index, 1)
+    let [moved] = fromList.cards.splice(source.index, 1)
+    if (fromList.id !== toList.id) moved = withActivity(moved, `Moved from ${fromList.title} to ${toList.title}`)
     toList.cards.splice(destination.index, 0, moved)
 
     setBoard({ ...board, lists })
   }
+
+  const members = board.members || defaultMembers
 
   // Find the card that is open in the pop-up, if any
   const openList = openCard && board.lists.find((l) => l.id === openCard.listId)
@@ -155,7 +178,7 @@ function App() {
         <input
           className="search"
           type="search"
-          placeholder="Search cards or labels"
+          placeholder="Search cards or people"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -252,6 +275,12 @@ function App() {
                                 {card.comments?.length > 0 && (
                                   <span className="chip">{card.comments.length} comments</span>
                                 )}
+                                {(card.assignees || []).map((id) => {
+                                  const m = members.find((x) => x.id === id)
+                                  return m ? (
+                                    <span key={id} className="avatar" title={m.name}>{initials(m.name)}</span>
+                                  ) : null
+                                })}
                               </div>
                             </div>
                           )}
@@ -275,9 +304,10 @@ function App() {
         <CardModal
           card={selected}
           listTitle={openList.title}
+          members={members}
           onClose={() => setOpenCard(null)}
           onSave={(updated) => {
-            updateCard(openList.id, updated)
+            updateCard(openList.id, withActivity(updated, 'Details updated'))
             setOpenCard(null)
           }}
           onDelete={() => {

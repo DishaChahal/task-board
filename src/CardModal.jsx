@@ -10,7 +10,7 @@ export const LABELS = {
   sand: '#c9a07e',
 }
 
-function CardModal({ card, listTitle, onSave, onClose, onDelete }) {
+function CardModal({ card, listTitle, members, onSave, onClose, onDelete }) {
   // Work on a copy (draft) until the user clicks Save
   const [draft, setDraft] = useState({
     description: '',
@@ -18,6 +18,8 @@ function CardModal({ card, listTitle, onSave, onClose, onDelete }) {
     labels: [],
     checklist: [],
     comments: [],
+    assignees: [],
+    activity: [],
     ...card,
   })
   const [newItem, setNewItem] = useState('')
@@ -28,6 +30,13 @@ function CardModal({ card, listTitle, onSave, onClose, onDelete }) {
       ? draft.labels.filter((l) => l !== key)
       : [...draft.labels, key]
     setDraft({ ...draft, labels })
+  }
+
+  function toggleAssignee(id) {
+    const assignees = draft.assignees.includes(id)
+      ? draft.assignees.filter((a) => a !== id)
+      : [...draft.assignees, id]
+    setDraft({ ...draft, assignees })
   }
 
   function addItem() {
@@ -65,6 +74,19 @@ function CardModal({ card, listTitle, onSave, onClose, onDelete }) {
           <button className="close" onClick={onClose}>×</button>
         </div>
         <p className="in-list">in list <b>{listTitle}</b></p>
+
+        <h4>Assigned to</h4>
+        <div className="label-picker">
+          {members.map((m) => (
+            <button
+              key={m.id}
+              className={'member-btn' + (draft.assignees.includes(m.id) ? ' on' : '')}
+              onClick={() => toggleAssignee(m.id)}
+            >
+              {m.name}
+            </button>
+          ))}
+        </div>
 
         <h4>Labels</h4>
         <div className="label-picker">
@@ -128,6 +150,19 @@ function CardModal({ card, listTitle, onSave, onClose, onDelete }) {
           />
           <button onClick={addComment}>Post</button>
         </div>
+
+        {draft.activity.length > 0 && (
+          <>
+            <h4>Activity</h4>
+            <ul className="activity">
+              {draft.activity.slice(0, 8).map((a) => (
+                <li key={a.id}>
+                  {a.text} <small>{a.date}</small>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         <div className="modal-foot">
           <button className="primary" onClick={() => onSave(draft)}>Save</button>
