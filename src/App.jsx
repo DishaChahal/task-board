@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { sampleBoard } from './data'
 import CardModal, { LABELS } from './CardModal'
+import NewBoardModal from './NewBoardModal'
 import './App.css'
 
 // Today's date as YYYY-MM-DD, to check for overdue cards
@@ -18,6 +19,7 @@ function App() {
   })
   const [openCard, setOpenCard] = useState(null) // { listId, cardId } of the open card
   const [activeTab, setActiveTab] = useState(0) // which list shows on a phone
+  const [showNewBoard, setShowNewBoard] = useState(false)
 
   useEffect(() => {
     localStorage.setItem('board', JSON.stringify(board))
@@ -103,7 +105,11 @@ function App() {
     <div className="app">
       <header className="topbar">
         <span className="logo">TaskBoard</span>
-        <span className="board-title">{board.title}</span>
+        <span className="board-title">
+          {board.title}
+          {board.endDate && <small className="ends">ends {formatDate(board.endDate)}</small>}
+        </span>
+        <button className="new-board" onClick={() => setShowNewBoard(true)}>+ New board</button>
       </header>
 
       {/* Phone only: one tab per list */}
@@ -223,6 +229,17 @@ function App() {
           onDelete={() => {
             deleteCard(openList.id, selected.id)
             setOpenCard(null)
+          }}
+        />
+      )}
+
+      {showNewBoard && (
+        <NewBoardModal
+          onClose={() => setShowNewBoard(false)}
+          onCreate={(newBoard) => {
+            setBoard(newBoard)
+            setActiveTab(0)
+            setShowNewBoard(false)
           }}
         />
       )}

@@ -51,12 +51,24 @@ button, input, textarea { font:inherit; color:inherit; }
 .modal-foot { display:flex; justify-content:space-between; margin-top:20px; }
 .danger { border:0; background:none; color:#9a4a2e; font-weight:600; cursor:pointer; }
 
+/* Top bar extras and new board pop-up */
+.ends { font-weight:400; opacity:.75; margin-left:8px; font-size:13px; }
+.new-board { margin-left:auto; border:0; background:var(--accent); color:#fff; border-radius:8px; padding:8px 12px; font-weight:600; cursor:pointer; }
+.modal-title { margin:0; flex:1; font-size:20px; }
+.field { width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; }
+.type-options { display:flex; gap:10px; flex-wrap:wrap; }
+.type { flex:1 1 180px; text-align:left; border:2px solid var(--line); background:#fff; border-radius:10px; padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+.type.on { border-color:var(--accent); }
+.type small { color:var(--muted); }
+.warning { color:var(--muted); font-size:13px; margin:16px 0 0; }
+
 /* Phone tabs and move menu: hidden on desktop */
 .tabs, .move { display:none; }
 
 /* Phone layout: one list at a time */
 @media (max-width: 700px) {
-  .topbar { flex-direction:column; align-items:flex-start; gap:2px; }
+  .topbar { flex-wrap:wrap; gap:4px 12px; }
+  .board-title { order:3; width:100%; }
   .tabs { display:flex; gap:6px; padding:10px 12px; overflow-x:auto; background:#fffdfa; border-bottom:1px solid var(--line); }
   .tab { flex:none; border:0; border-radius:16px; padding:8px 14px; background:var(--list); font-size:14px; cursor:pointer; }
   .tab.active { background:var(--accent); color:#fff; font-weight:600; }
