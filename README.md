@@ -39,6 +39,26 @@ Open **http://localhost:8080**. Press `Ctrl + C` to stop.
 | `docker compose down` | Stop and remove the containers (data is kept) |
 | `docker compose down -v` | Stop and also delete the saved data |
 
+## Deployment (CI/CD)
+
+- **CI:** `.github/workflows/ci.yml` runs on every push and pull request. It builds the front end, checks the API code and builds all three Docker images.
+- **CD:** `.github/workflows/pages.yml` runs on every push to `master`. It builds the front end and publishes it to GitHub Pages: https://dishachahal.github.io/task-board/
+- To set it up on a fork: Settings → Pages → Source: **GitHub Actions**, then push to `master`.
+- The live site has no back end, so it runs in offline mode (no login, saves to the browser). The full version runs in Docker.
+
+## Secure access: tunnel and login (Level 3)
+
+**Login:** users register and log in with an email and password. Passwords are hashed with scrypt and a random salt, sessions use random tokens, and the board endpoints need a valid login.
+
+**Tunnel:** to share the Docker app over https without opening ports on your network:
+
+1. Download `cloudflared` from the [Cloudflare releases page](https://github.com/cloudflare/cloudflared/releases) (Mac: `cloudflared-darwin-arm64.tgz`)
+2. Start the app with `docker compose up`
+3. Run `cloudflared tunnel --url http://localhost:8080`
+4. Open the `https://….trycloudflare.com` link it prints. It works until you press `Ctrl + C`, and changes each time.
+
+Next step: a named tunnel with Cloudflare Access, so only approved emails can reach the link at all.
+
 ## Run it without Docker (for development)
 
 ```bash
@@ -103,7 +123,7 @@ docker-compose.yml
 
 ## What's done and what's next
 
-This was built in one day, so I prioritised the core of Level 1.
+This was built in one day. I finished Level 1 first, then added the simplest working version of Levels 2 and 3.
 
 | Area | Status |
 | --- | --- |
@@ -112,7 +132,8 @@ This was built in one day, so I prioritised the core of Level 1.
 | Level 2: CD, front end deployed to GitHub Pages on every push | Done |
 | Level 2: back end and database in the cloud | Next step |
 | Login and accounts | Done |
-| Level 3: secure tunnel | Next step |
+| Level 3: Cloudflare quick tunnel with login | Done |
+| Level 3: Cloudflare Access (only approved users) | Next step |
 
 **Next steps**
 
@@ -120,7 +141,7 @@ This was built in one day, so I prioritised the core of Level 1.
 2. Shared boards, so team members log in and work on the same board
 3. Deploy the API and database to a cloud host (for example Render), so the live demo has login too
 4. Session expiry and rate limiting on login
-5. Put the app behind a Cloudflare Tunnel with Cloudflare Access, so only signed-in users can reach it
+5. A named Cloudflare Tunnel with Cloudflare Access, so only approved users can reach the app
 
 ## How I used AI
 
