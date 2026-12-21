@@ -21,9 +21,30 @@ function App() {
   const [activeTab, setActiveTab] = useState(0) // which list shows on a phone
   const [showNewBoard, setShowNewBoard] = useState(false)
 
+  const [loaded, setLoaded] = useState(false) // true once we've tried loading from the API
+
+  // On start: load the board from the API (database).
+  // If the API isn't running, keep the copy saved in the browser.
+  useEffect(() => {
+    fetch('/api/board')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.lists)) setBoard(data)
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true))
+  }, [])
+
+  // Every change: save in the browser, and send to the API
   useEffect(() => {
     localStorage.setItem('board', JSON.stringify(board))
-  }, [board])
+    if (!loaded) return
+    fetch('/api/board', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(board),
+    }).catch(() => {})
+  }, [board, loaded])
 
   function addCard(listId) {
     const title = window.prompt('Card title')
