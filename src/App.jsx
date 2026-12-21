@@ -20,6 +20,7 @@ function App() {
   const [openCard, setOpenCard] = useState(null) // { listId, cardId } of the open card
   const [activeTab, setActiveTab] = useState(0) // which list shows on a phone
   const [showNewBoard, setShowNewBoard] = useState(false)
+  const [search, setSearch] = useState('')
 
   const [loaded, setLoaded] = useState(false) // true once we've tried loading from the API
 
@@ -95,6 +96,27 @@ function App() {
     })
   }
 
+  function renameList(listId) {
+    const list = board.lists.find((l) => l.id === listId)
+    const title = window.prompt('Rename list', list.title)
+    if (!title) return
+    setBoard({ ...board, lists: board.lists.map((l) => (l.id === listId ? { ...l, title } : l)) })
+  }
+
+  function deleteList(listId) {
+    const list = board.lists.find((l) => l.id === listId)
+    if (!window.confirm(`Delete "${list.title}" and its ${list.cards.length} cards?`)) return
+    setBoard({ ...board, lists: board.lists.filter((l) => l.id !== listId) })
+    setActiveTab(0)
+  }
+
+  // Search: does a card match the text typed? (title or label names)
+  function matches(card) {
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return card.title.toLowerCase().includes(q) || (card.labels || []).some((l) => l.includes(q))
+  }
+
   function addList() {
     const title = window.prompt('List name')
     if (!title) return
@@ -130,6 +152,13 @@ function App() {
           {board.title}
           {board.endDate && <small className="ends">ends {formatDate(board.endDate)}</small>}
         </span>
+        <input
+          className="search"
+          type="search"
+          placeholder="Search cards or labels"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <button className="new-board" onClick={() => setShowNewBoard(true)}>+ New board</button>
       </header>
 
@@ -151,7 +180,11 @@ function App() {
           {board.lists.map((list, listIndex) => (
             <section className={'list' + (listIndex === activeTab ? ' active' : '')} key={list.id}>
               <h2 className="list-title">
-                {list.title} <span className="count">{list.cards.length}</span>
+                <button className="list-name" title="Rename list" onClick={() => renameList(list.id)}>
+                  {list.title}
+                </button>
+                <span className="count">{list.cards.length}</span>
+                <button className="delete" title="Delete list" onClick={() => deleteList(list.id)}>×</button>
               </h2>
 
               <Droppable droppableId={list.id}>
@@ -168,7 +201,7 @@ function App() {
                         <Draggable key={card.id} draggableId={card.id} index={index}>
                           {(provided) => (
                             <div
-                              className="card"
+                              className={'card' + (matches(card) ? '' : ' faded')}
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               {...provided.dragHandleProps}
