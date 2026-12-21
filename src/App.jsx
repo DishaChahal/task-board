@@ -3,6 +3,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import { sampleBoard, defaultMembers } from './data'
 import CardModal, { LABELS } from './CardModal'
 import NewBoardModal from './NewBoardModal'
+import LoginPage from './LoginPage'
 import './App.css'
 
 // Today's date as YYYY-MM-DD, to check for overdue cards
@@ -32,30 +33,65 @@ function App() {
   const [showNewBoard, setShowNewBoard] = useState(false)
   const [search, setSearch] = useState('')
 
-  const [loaded, setLoaded] = useState(false) // true once we've tried loading from the API
+  // mode: 'checking' (starting up), 'offline' (no API, saves in browser),
+  //       'login' (API running, not logged in), 'online' (logged in, saves to database)
+  const [mode, setMode] = useState('checking')
+  const [user, setUser] = useState(null)
+  const [token, setToken] = useState(() => localStorage.getItem('token'))
+  const [loaded, setLoaded] = useState(false) // true once the board has been loaded from the API
 
-  // On start: load the board from the API (database).
-  // If the API isn't running, keep the copy saved in the browser.
+  // On start: is the API running? If so, is the saved login still valid?
   useEffect(() => {
-    fetch('/api/board')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.lists)) setBoard(data)
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then(() => {
+        if (!token) return setMode('login')
+        return fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+          .then((res) => (res.ok ? res.json() : Promise.reject()))
+          .then((data) => {
+            setUser(data.user)
+            setMode('online')
+          })
+          .catch(() => setMode('login'))
       })
+      .catch(() => setMode('offline')) // no API, e.g. the Vercel demo
+  }, [token])
+
+  // Once logged in: load this user's board from the database
+  useEffect(() => {
+    if (mode !== 'online') return
+    setLoaded(false)
+    fetch('/api/board', { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setBoard(data && Array.isArray(data.lists) ? data : sampleBoard))
       .catch(() => {})
       .finally(() => setLoaded(true))
-  }, [])
+  }, [mode, token])
 
-  // Every change: save in the browser, and send to the API
+  // Every change: save to the database when logged in, otherwise in the browser
   useEffect(() => {
-    localStorage.setItem('board', JSON.stringify(board))
-    if (!loaded) return
+    if (mode === 'offline') localStorage.setItem('board', JSON.stringify(board))
+    if (mode !== 'online' || !loaded) return
     fetch('/api/board', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(board),
     }).catch(() => {})
-  }, [board, loaded])
+  }, [board, mode, loaded, token])
+
+  function handleLogin(data) {
+    localStorage.setItem('token', data.token)
+    setToken(data.token)
+  }
+
+  function logout() {
+    fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {})
+    localStorage.removeItem('token')
+    setToken(null)
+    setUser(null)
+    setLoaded(false)
+    setMode('login')
+  }
 
   function addCard(listId) {
     const title = window.prompt('Card title')
@@ -167,6 +203,9 @@ function App() {
   const openList = openCard && board.lists.find((l) => l.id === openCard.listId)
   const selected = openList && openList.cards.find((c) => c.id === openCard.cardId)
 
+  if (mode === 'checking') return <p className="loading">Loading...</p>
+  if (mode === 'login') return <LoginPage onLogin={handleLogin} />
+
   return (
     <div className="app">
       <header className="topbar">
@@ -183,6 +222,12 @@ function App() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <button className="new-board" onClick={() => setShowNewBoard(true)}>+ New board</button>
+        {user && (
+          <span className="user">
+            {user.name}
+            <button className="logout" onClick={logout}>Log out</button>
+          </span>
+        )}
       </header>
 
       {/* Phone only: one tab per list */}
